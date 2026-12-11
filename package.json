@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-exam-time-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Exam time planner by Amer Karim: the minutes each question deserves from its marks, the running clock for the whole paper, and whether a question ran over",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}

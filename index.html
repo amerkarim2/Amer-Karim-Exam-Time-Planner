@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Exam Time Planner</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.err{color:var(--warn);font-weight:600}
+.note{background:#f0f7fb;border-radius:8px;padding:8px 10px;margin-top:10px;font-size:.9rem}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Exam Time Planner</h1>
+  <p>كل سؤال ياخد قد إيه من وقت الامتحان، والساعة بتاعة كل سؤال، وهل اتأخرت فيه</p>
+</header>
+<main>
+<section>
+  <h2>1) توزيع الوقت على الأسئلة</h2>
+  <div class="grid">
+    <div><label for="tm">زمن الامتحان (دقيقة)</label><input id="tm" value="120"></div>
+    <div><label for="mk">درجات الأسئلة مفصولة بفاصلة</label><input id="mk" value="10,20,30,40"></div>
+    <div><label for="sh">ساعة البداية</label><input id="sh" value="9"></div>
+    <div><label for="sm">دقيقة البداية</label><input id="sm" value="0"></div>
+  </div>
+  <p class="hint">دقايق الدرجة = زمن الامتحان ÷ مجموع الدرجات، وكل سؤال ياخد درجاته × دقايق الدرجة.</p>
+  <p style="margin-top:12px"><button onclick="runPlan()">احسب</button></p>
+  <div id="plout"></div>
+</section>
+
+<section>
+  <h2>2) هل اتأخرت في سؤال؟</h2>
+  <div class="grid">
+    <div><label for="sp">الوقت اللي أخدته (دقيقة)</label><input id="sp" value="15"></div>
+    <div><label for="qm">درجة السؤال</label><input id="qm" value="10"></div>
+    <div><label for="rt">دقايق الدرجة</label><input id="rt" value="1.2"></div>
+  </div>
+  <p class="hint">المفروض = درجة السؤال × دقايق الدرجة، والفرق الموجب معناه إنك أخدت أكتر من حق السؤال.</p>
+  <p style="margin-top:12px"><button onclick="runPace()">احسب</button></p>
+  <div id="pcout"></div>
+</section>
+<footer>Amer Karim · تخطيط وقت الامتحان · آخر سؤال بياخد الباقي بالظبط عشان الخطة تخلص مع الجرس</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + e.message + '</p>'; }
+function num(x, d) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: d === undefined ? 2 : d }); }
+function v(id) { return document.getElementById(id).value; }
+
+function runPlan() {
+  try {
+    var marks = String(v('mk')).split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; });
+    var p = ExamTimePlanner.plan(v('tm'), marks);
+    var head = '<table><tr><th>السؤال</th><th>الدرجة</th><th>الدقايق</th><th>من</th><th>لـ</th></tr>';
+    var rows = p.questions.map(function (q) {
+      return '<tr><td>' + q.question + '</td><td class="num">' + num(q.marks) + '</td><td class="num">' + num(q.minutes) +
+        '</td><td class="num">+' + num(q.startAt) + '</td><td class="num">+' + num(q.endAt) + '</td></tr>';
+    }).join('');
+    document.getElementById('plout').innerHTML = head + rows + '</table>' +
+      '<div class="note">دقايق الدرجة ' + num(p.minutesPerMark) + '، ومجموع الدرجات ' + num(p.totalMarks) +
+      '، والورقة بتخلص الساعة ' + ExamTimePlanner.finishAt(v('sh'), v('sm'), v('tm')) + '.</div>';
+  } catch (e) { fail('plout', e); }
+}
+
+function runPace() {
+  try {
+    var r = ExamTimePlanner.pace(v('sp'), v('qm'), v('rt'));
+    var verdict = r.verdict === 'over' ? 'متأخر' : (r.verdict === 'under' ? 'أسرع من اللازم' : 'ماشي على الخطة');
+    document.getElementById('pcout').innerHTML = '<table>' +
+      row('المفروض (دقيقة)', num(r.expected)) +
+      row('الفرق (دقيقة)', (r.difference > 0 ? '+' : '') + num(r.difference)) +
+      row('الحكم', verdict) + '</table>';
+  } catch (e) { fail('pcout', e); }
+}
+</script>
+</html>
